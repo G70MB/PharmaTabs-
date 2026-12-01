@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#075650"><title>PharmaTabs · Medicine cabinet</title>
+<link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="css/style.css">
+<script defer src="js/model.js"></script><script defer src="js/app.js"></script></head>
+<body data-screen="people"><header><div class="shell bar"><a href="#" id="home" class="brand"><img src="assets/favicon.svg" alt="">PharmaTabs</a>
+<nav aria-label="Workspace tools"><button data-action="contacts">Contacts</button><button data-action="settings">Devices</button><button id="theme" aria-label="Toggle dark mode">☾</button><button id="admin" data-action="admin">Admin mode</button></nav></div></header>
+<main class="shell"><div class="intro"><div><p class="crumb">Workspace <span>/</span> Personal cabinet</p><h1>Medicine cabinet</h1></div><span class="status" id="status" role="status">This device</span></div>
+<section id="people"><div class="section-label">People</div><div id="tabs"></div></section>
+<div class="workspace"><aside id="cabinet"><button class="back" data-action="people">‹ All people</button><div class="aside-head"><div><div class="section-label">Medicine list</div><h2 id="person"></h2></div><button class="square" data-action="newMed" aria-label="Add medicine" title="Add medicine">＋</button></div>
+<div id="profileActions"></div><div class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Find a medicine" aria-label="Find a medicine"></div>
+<div id="meds"></div><div class="sendbar"><button class="primary" id="send" data-action="share">Send medicines</button></div></aside>
+<section id="record" aria-label="Medicine details"></section></div></main>
+<dialog id="dlg" aria-labelledby="dialogTitle"><form id="form"><div class="dialoghead"><h2 id="dialogTitle"></h2><button type="button" aria-label="Close dialog" id="close">×</button></div><div id="fields"></div><p id="error" role="alert"></p><div id="buttons"></div></form></dialog>
+<div id="toast" role="status"></div></body></html>

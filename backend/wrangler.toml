@@ -1,0 +1,11 @@
+name = "pharmatabs-family-sync"
+main = "worker.mjs"
+compatibility_date = "2025-09-01"
+
+[[durable_objects.bindings]]
+name = "CABINET"
+class_name = "Cabinet"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Cabinet"]
