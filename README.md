@@ -1,62 +1,180 @@
-# PharmaTabs
+# PharmaTabs — How I set up my medicine cabinet and sync my devices
 
-## Publish the website
+I use PharmaTabs to manage medicine lists for different people. I host the website on **Cloudflare Pages** and use a **Cloudflare Worker** to keep my laptop and phone in sync. I only need Ubuntu and Node.js for the initial setup. After that, I can use the website from a regular browser on any paired device.
 
-1. Extract the ZIP on your laptop.
-2. Upload the extracted contents to the root of your GitHub repository. You should see index.html beside the css, js and assets folders. Keep their names and structure.
-3. In the repository, open Settings → Pages. Under Build and deployment, choose Deploy from a branch, select main and / (root), then save.
-4. Open the HTTPS address GitHub shows when deployment finishes. Use the same address on your phone. A public repository works with GitHub Free.
+## 1. Publish my website on Cloudflare Pages
 
-The frontend needs no install, build step, paid service or code edits. The backend folder is for optional automatic sync. GitHub Pages serves the frontend. Publishing the zip file itself will not publish its contents.
+1. I extract `PharmaTabs.zip` on my laptop.
+2. I open the extracted folder and check that `index.html` is beside the `css`, `js`, and `assets` folders.
+3. I deploy the website files to Cloudflare Pages, keeping that folder structure.
+4. I save the **`.pages.dev` URL**. This is the website link I open on my laptop and phone and share with my family.
 
-## First use
+I keep the `backend` folder on my laptop for Step 5. Uploading the website to Pages completes the frontend setup. The shared cabinet starts working after I deploy the backend and pair my devices.
 
-Mahesh starts with the ten example medicines. Every person you add starts with an empty cabinet. On a laptop use the person tabs. On a phone, tap a person, then a medicine. Use the back controls to return. Send medicines stays at the bottom of the phone's medicine list.
+## 2. Back up my existing medicines
 
-Unlock Admin mode with the password you specified. Add, rename or delete a person. Add, edit or delete medicines and upload your own pack photos. The illustration is a placeholder. Saved directions should match the prescription or pack. The site does not calculate doses. Lock admin when finished. Reloading also locks it.
+1. On my laptop, I open my `.pages.dev` website in the browser where I entered my medicines.
+2. I check that the people and medicine lists look correct.
+3. I click **Devices → Export backup**.
+4. I save the downloaded `PharmaTabs-YYYY-MM-DD.json` file somewhere private. It contains my cabinet records, so I keep it out of my public website files.
 
-Contacts holds names, email addresses and international phone numbers. Admin mode is required to make changes. In Send medicines, tick the entries, choose WhatsApp, SMS or email and select a saved recipient or enter a custom address. You can include saved directions. Review the preview, open the draft, then press Send in the selected app. Delivery needs a compatible messaging app, WhatsApp Web or email handler. Carrier SMS charges may apply.
+## 3. Install Node.js on Ubuntu
 
-The theme button remembers your choice on this device. The search field filters the active person's medicines.
+I press **Ctrl + Alt + T** to open Terminal. I install Node Version Manager using:
 
-## Move from the old version
+```bash
+wget -qO- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+```
 
-Open the new website at the same origin in the same browser to read the old records automatically. The first old tab named Home becomes Mahesh. Existing profiles and tablet assignments stay intact because an old record does not distinguish an intentional assignment from an automatically copied sample. Admins can delete old duplicates. When moving to another URL or browser, export from the old site and use Devices → Restore backup. New backups include contacts and photos.
+I load it in the same terminal and install the long-term support version of Node.js:
 
-## Make changes appear on your phone
+```bash
+source ~/.bashrc
+nvm install --lts
+```
 
-### Without a cloud account
+I check the installation:
 
-On your laptop choose Devices → Export backup. Transfer the JSON privately to your phone. On the phone open the site, unlock Admin mode, and choose Devices → Restore backup. Restoring replaces the entire destination cabinet. Repeat after changes and keep one device as the master copy.
+```bash
+node -v
+npm -v
+```
 
-### Automatic updates with a free Cloudflare Workers account
+When both commands print version numbers, I continue. If Node.js and npm are already installed and up to date, I skip this step.
 
-Use this when you want both devices to edit one shared cabinet. The included Worker uses a SQLite-backed Durable Object, available on Workers Free. Free usage limits apply. An account owner must deploy it once. No application code edits are needed.
+## 4. Sign in to Cloudflare from the backend folder
 
-1. Install a current Node.js LTS version on your laptop. Open a terminal inside the extracted backend folder.
-2. Run the commands below, one at a time. Wrangler will open your browser to authorize your Cloudflare account. On first use it can ask you to register a workers.dev subdomain.
-3. At the PAIRING_KEY prompt, enter a new random secret of at least 32 characters generated by a password manager. At the ADMIN_PASSWORD prompt, enter your chosen admin password. Keep the pairing key separate. Enter both values only at the prompts.
-4. Copy the HTTPS workers.dev URL printed by deploy. On the laptop open the Pages site → Devices → Connect a device. Unlock local admin mode and enter your own Worker URL, pairing key and sync admin password.
-5. Connect the phone the same way. Connect the device with the master copy first. It seeds an empty service. Later devices open the existing shared cabinet. Their earlier local cabinets stay separate and reappear if you disconnect.
-6. Check that both devices show Synced. Add an empty test person on the laptop. Leave the phone on the people screen with dialogs closed. It checks about every 15 seconds and when the window regains focus. Remove the test person afterward if desired.
+1. In Ubuntu **Files**, I open the extracted `backend` folder.
+2. I check that it contains **`worker.mjs`** and **`wrangler.toml`**.
+3. I right-click an empty space in that folder and select **Open in Terminal**.
+4. I run:
 
-```sh
+```bash
 npx wrangler@4 login
+```
+
+If npm asks **“Ok to proceed?”**, I type `y` and press **Enter**. When the browser opens, I sign in to the same Cloudflare account I used for the website and click **Allow**. I keep this terminal open for the next two steps.
+
+## 5. Deploy my sync service
+
+From the same `backend` folder, I run:
+
+```bash
 npx wrangler@4 deploy
+```
+
+If Cloudflare asks me to create a `workers.dev` subdomain, I follow the prompts. When deployment finishes, I copy the **exact HTTPS URL printed in the terminal**.
+
+I keep these two addresses handy:
+
+| Address | How I use it |
+|---|---|
+| **Pages URL** ending in `.pages.dev` | I open this in my browser to use PharmaTabs. |
+| **Worker URL** ending in `.workers.dev` | I paste this into **Your sync service HTTPS URL** when connecting a device. |
+
+## 6. Set my pairing key and sync admin password
+
+First, I generate a private pairing key:
+
+```bash
+openssl rand -hex 32
+```
+
+I save the full 64-character result in my password manager under **PharmaTabs pairing key**. Then I run:
+
+```bash
 npx wrangler@4 secret put PAIRING_KEY
+```
+
+When prompted, I paste the key using **Ctrl + Shift + V** and press **Enter**. The terminal may hide the value as I paste it.
+
+Next, I set the password for editing the shared cabinet:
+
+```bash
 npx wrangler@4 secret put ADMIN_PASSWORD
 ```
 
-Sync requires connectivity. A failed save leaves the editor open. Concurrent edits to the same revision are rejected so that one device cannot silently overwrite the other. Refresh and reapply your change. Export backups periodically. The shared data limit is 1.6 MB including compressed photos. Smaller pack photos leave room for more records.
+At the prompt, I enter my chosen **sync admin password** and press **Enter**. I keep the actual values out of this README and my repository.
 
-## Privacy and storage
+| Credential | When I use it |
+|---|---|
+| **Original website admin password** | To unlock editing on an unpaired browser and open its connection form. |
+| **Private pairing key** | To give a browser access to my shared cabinet. The browser remembers it after pairing. |
+| **Sync admin password** | To complete pairing and to unlock editing once the device is connected. |
 
-The published source contains Mahesh’s example names and medicines. Anyone who can open a public repository or Pages site can see those examples. Later edits and saved contacts are stored in the browser or your paired backend. Keep exported JSON backups out of the repository. Backups contain readable records.
+## 7. Connect my laptop first
 
-Local admin mode protects the editing interface. Someone with access to the browser’s developer tools can read or change local storage. Browser storage is shared by sites on the same origin. Use a trusted GitHub Pages origin and pair only trusted devices. The backend checks a pairing key for reads and also checks the server-side admin password for writes. Disconnect removes the pairing key from that browser. Rotate a lost pairing key using the secret command and reconnect the devices.
+I connect the device containing the medicine list I want to share **first**. Its records become the starting copy when the sync service is empty.
 
-## References
+1. On my laptop, I open my **Pages URL** and check the medicine list.
+2. I click **Devices → Connect a device**.
+3. If prompted, I unlock local Admin mode with my **original website admin password**.
+4. I fill in the form:
 
-[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) · [Cloudflare Free plan limits](https://developers.cloudflare.com/durable-objects/platform/pricing/) · [Workers secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+   | Form field | What I enter |
+   |---|---|
+   | **Your sync service HTTPS URL** | The exact Worker URL printed in Step 5. The app adds `/cabinet` automatically. |
+   | **Private device pairing key** | The key I saved in Step 6. |
+   | **Sync admin password** | The password I set with `ADMIN_PASSWORD`. |
 
-General product references for the editable examples include [Creon](https://www.medicines.org.uk/emc/product/1168/pil), [Panlipase](https://www.1mg.com/medicines/panlipase-6265), [Enzar Forte](https://www.torrentpharma.com/pi/storage/Upload/PI_Sheet/2658.pdf), [Finax](https://www.1mg.com/drugs/finax-1mg-tablet-135455), [Antoxipan](https://www.medkart.in/order-medicine/antoxipan-tablet-15s) and [Antoxid](https://www.apollopharmacy.in/otc/antoxid-capsule). Confirm the exact pack, strength and prescribed use before recording personal directions.
+5. I click **Connect** and check that the site shows **Synced** and my medicines are visible.
+
+## 8. Connect my phone or a family member’s device
+
+1. On the phone, I open the same **Pages URL** in a regular browser tab.
+2. I tap **Devices → Connect a device** and unlock local Admin mode if prompted.
+3. I enter the **same working Worker URL, pairing key, and sync admin password** I used on my laptop.
+4. I tap **Connect**, wait for **Synced**, and open my profile to check the medicine list.
+
+I only pair each browser once, as long as it keeps its site data. I follow the same steps for another phone or laptop. Family members can use the website without installing Node.js or signing in to my Cloudflare account.
+
+**Sharing access:** Sending the Pages link alone lets someone open the website. Pairing their browser gives them access to the shared cabinet. Anyone who also has the sync admin password can add, edit, or delete people, medicines, and contacts across the entire cabinet.
+
+## 9. Test that changes sync both ways
+
+1. **On my laptop**, I unlock **Admin mode**, click **＋ Add person**, and create a temporary person named `Sync Test`.
+2. **On my phone**, I open **All people** and keep the page visible with any dialogs closed. `Sync Test` should appear within about **15 seconds**.
+3. **On my phone**, I open `Sync Test`, unlock **Admin mode**, tap **＋**, and save a medicine named `Test item`.
+4. **On my laptop**, I open `Sync Test` and check that `Test item` appears.
+5. Once both changes appear, I delete the temporary `Sync Test` person. Its test medicine is removed from the shared cabinet too.
+
+I use a temporary person for this test so I can check syncing without changing anyone’s real medicines.
+
+## 10. Understand where my changes are saved
+
+| What the website shows | Where my changes go |
+|---|---|
+| **This device** | I can unlock local Admin mode and add medicines. They stay in that browser on that device. |
+| **Synced** | My saved changes go to the shared cabinet. Other paired devices see them when they check for updates. |
+| **Sync unavailable** | The browser is paired, but it cannot reach the service. I restore the connection before saving edits. |
+
+If I pair a browser after the shared cabinet already exists, it opens the existing shared records. Its earlier local medicines stay separate and reappear if I disconnect. **They do not merge automatically.**
+
+For a manual transfer, I use **Devices → Export backup** on the source device and **Devices → Restore backup** on the destination. Restoring replaces the destination cabinet, so I export a copy first if I want to keep its current records.
+
+## 11. Change my key or password later
+
+**To change the pairing key**, I open Terminal in the `backend` folder and run:
+
+```bash
+npx wrangler@4 secret put PAIRING_KEY
+```
+
+I enter a new random key or a long, private passphrase made from several unrelated words. Then, on each paired browser, I choose **Devices → Disconnect this device** and reconnect using the new key. My shared medicines stay on the server.
+
+**To change only the sync admin password**, I run:
+
+```bash
+npx wrangler@4 secret put ADMIN_PASSWORD
+```
+
+I enter the new password. My devices stay paired. If Admin mode is already open, I lock it and unlock it again with the new password. This changes the shared cabinet password. The original local website password stays the same.
+
+## 12. Fix a connection error
+
+| What I see | What I check |
+|---|---|
+| **Could not reach this cabinet (404)** | I copy the exact Worker URL from the output of `npx wrangler@4 deploy` and paste it into the connection form. Guessing the Worker name caused this error during my setup. |
+| **Access denied** | I check that I entered the pairing key and sync admin password belonging to that Worker. |
+| **A new phone shows only the example medicines** | I open **Devices → Connect a device** and pair that browser with my shared cabinet. |
+| **A change has not appeared yet** | I check that both devices show **Synced**, close open dialogs, and leave the receiving page visible for about 15 seconds. |
