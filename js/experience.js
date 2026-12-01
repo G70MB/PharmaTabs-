@@ -1,4 +1,12 @@
 'use strict';
+const scenes={
+  forest:[['#d9eee4','#165747','#c6e3d5'],['#daeafa','#204f83','#c5dcf4'],['#f8e4d1','#834b23','#f1d2b3']],
+  ocean:[['#d7eafa','#174f82','#bddaf2'],['#e5def5','#59418a','#d4c7eb'],['#d5eee8','#1d665c','#bde0d6']],
+  plum:[['#ebddf5','#653d85','#ddc6ed'],['#dcecf7','#285b80','#c6deef'],['#f7dfeb','#8b375c','#edc7d8']],
+  rose:[['#f7dfe8','#8b3654','#edc3d3'],['#e4e0f7','#51438c','#d1c9ec'],['#f7e8cf','#79571f','#ecdbb8']],
+  amber:[['#f6e7c8','#77501d','#edd9a7'],['#d8ece5','#245f4e','#bfe0d2'],['#e7def5','#5f4487','#d3c4e9']],
+  indigo:[['#e0e2fb','#404895','#cbd0ef'],['#d6eeec','#1c6462','#bbe2de'],['#f5dfda','#864938','#ebc8bf']]
+};
 const palettes={
   forest:{label:'Forest',accent:'#006b5c',light:'#e4f2eb',dark:'#203e36',hero:'#d5eadc',deep:'#26483d',bright:'#8fe4bc'},
   ocean:{label:'Ocean',accent:'#1259a1',light:'#e1efff',dark:'#1a3552',hero:'#cce5fc',deep:'#23445d',bright:'#9bcfff'},
@@ -11,6 +19,12 @@ function applyPalette(key){
   if(!palettes[key])key='forest';const p=palettes[key],root=document.documentElement;
   root.dataset.palette=key;
   for(const [name,value] of Object.entries(p))root.style.setProperty('--palette-'+name,value);
+  scenes[key].forEach(([background,ink,hero],i)=>{
+    const stage=['people','list','detail'][i];
+    root.style.setProperty('--'+stage+'-bg',background);
+    root.style.setProperty('--'+stage+'-ink',ink);
+    root.style.setProperty('--'+stage+'-hero',hero);
+  });
   localStorage.setItem('pharmatabs_palette',key);
 }
 applyPalette(localStorage.getItem('pharmatabs_palette')||'forest');
@@ -79,3 +93,43 @@ function openShareWizard(){
   render();
 }
 actions.share=openShareWizard;
+
+// View preferences belong to this browser. Cabinet records retain their saved order.
+const listTools=document.createElement('div');
+listTools.className='list-tools';
+listTools.innerHTML='<label>Sort medicines<select id="medicineSort"><option value="saved">Saved order</option><option value="az">Name A–Z</option></select></label><span id="medicineCount" role="status"></span>';
+$('#meds').before(listTools);
+$('#medicineSort').value=localStorage.getItem('pharmatabs_medicine_sort')==='az'?'az':'saved';
+$('#medicineSort').onchange=e=>{localStorage.setItem('pharmatabs_medicine_sort',e.target.value);renderList();updateCount()};
+function updateCount(){
+  const total=person()?.tablets.length||0,shown=$('#meds').querySelectorAll('.med').length;
+  $('#medicineCount').textContent=shown===total?total+' medicines':shown+' of '+total+' medicines';
+}
+$('#search').addEventListener('input',updateCount);
+function detailTools(){
+  updateCount();
+  const m=medicine(),p=person();if(!m||!p)return;
+  const index=orderedMedicines().findIndex(x=>x.id===m.id);
+  const toolbar=document.createElement('div');toolbar.className='detail-tools';
+  toolbar.innerHTML='<div class="medicine-pager"><button type="button" data-action="previousMedicine" '+(index===0?'disabled':'')+'>Previous</button><span>'+(index+1)+' of '+p.tablets.length+'</span><button type="button" data-action="nextMedicine" '+(index===p.tablets.length-1?'disabled':'')+'>Next</button></div><div class="tools">'+action('copyMedicine','Copy details')+action('shareMedicine','Send this medicine')+'</div>';
+  $('#record').append(toolbar);
+}
+function browseMedicine(offset){
+  const list=orderedMedicines(),index=list.findIndex(m=>m.id===selected);
+  if(!list[index+offset])return;
+  selected=list[index+offset].id;go('detail');
+}
+actions.previousMedicine=()=>browseMedicine(-1);actions.nextMedicine=()=>browseMedicine(1);
+actions.copyMedicine=async()=>{
+  const m=medicine();if(!m)return;
+  const text=[m.name,...[['Purpose',m.why],['Directions',m.how],['Notes',m.note]].filter(([,value])=>value).map(([label,value])=>label+'\n'+value)].join('\n\n');
+  try{await navigator.clipboard.writeText(text);notice('Medicine details copied')}
+  catch{dialog('Copy medicine details','<label>Copy this text<textarea readonly rows="9">'+esc(text)+'</textarea></label>')}
+};
+actions.shareMedicine=()=>{
+  const m=medicine();if(!m)return;openShareWizard();
+  const checkbox=Array.from(form.querySelectorAll('[name=pick]')).find(x=>x.value===m.id);
+  if(checkbox)checkbox.checked=true;
+};
+document.addEventListener('cabinet-render',detailTools);
+renderList();detailTools();

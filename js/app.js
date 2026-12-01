@@ -45,8 +45,14 @@ function draw(){
     '<h2>'+ (p?'An empty cabinet':'Your medicine cabinet')+'</h2><p class="empty">'+ (p?'Add the first medicine for '+esc(p.name)+'.':'Add a person to get started.')+'</p>'+action(p?'newMed':'newPerson',p?'Add medicine':'Add person','primary'));
   document.dispatchEvent(new Event('cabinet-render'));
 }
+function orderedMedicines(){
+  const list=[...(person()?.tablets||[])];
+  if(localStorage.getItem('pharmatabs_medicine_sort')==='az')list.sort((a,b)=>a.name.localeCompare(b.name));
+  return list;
+}
 function renderList(){
-  const q=$('#search').value.toLowerCase().trim(),list=person()?.tablets||[];
+  const q=$('#search').value.toLowerCase().trim();
+  const list=orderedMedicines();
   $('#meds').innerHTML=list.filter(m=>m.name.toLowerCase().includes(q)).map(m=>'<button class="med '+(m.id===selected?'active':'')+'" data-med="'+m.id+'"><i class="medicon" aria-hidden="true"></i>'+esc(m.name)+'<span aria-hidden="true">›</span></button>').join('')||'<p class="empty">'+(q?'No matching medicines.':'No medicines yet.')+'</p>';
 }
 const dlg=$('#dlg'),form=$('#form');
