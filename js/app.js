@@ -36,6 +36,7 @@ function draw(){
     '<div class="hero"><div class="herotext"><div class="section-label">'+esc(p.name)+'’s cabinet</div><h2>'+esc(m.name)+'</h2></div><div class="art">'+(m.img?'<img alt="Saved medicine photo" src="'+esc(m.img)+'">':'<div class="blister" aria-hidden="true">'+('<i></i>'.repeat(6))+'</div><small>Illustration</small>')+'</div></div>'+
     '<div class="notes">'+[['✚','What it’s for',m.why,'No purpose recorded.'],['◷','How to use',m.how,'Add the directions from the prescription or pack.'],['≡','Personal notes',m.note,'No notes added.']].map(([icon,title,value,fallback])=>'<div class="note"><span class="tile" aria-hidden="true">'+icon+'</span><div><h3>'+title+'</h3><p>'+esc(value||fallback)+'</p></div></div>').join('')+'</div>':
     '<h2>'+ (p?'An empty cabinet':'Your medicine cabinet')+'</h2><p class="empty">'+ (p?'Add the first medicine for '+esc(p.name)+'.':'Add a person to get started.')+'</p>'+action(p?'newMed':'newPerson',p?'Add medicine':'Add person','primary'));
+  document.dispatchEvent(new Event('cabinet-render'));
 }
 function renderList(){
   const q=$('#search').value.toLowerCase().trim(),list=person()?.tablets||[];
