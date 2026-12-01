@@ -17,7 +17,14 @@ try {state=config?{version:2,tabs:[],contacts:[]}:localLoad()}catch{state=Model.
 function tidy(){current=person()?.id||state.tabs[0]?.id||'';selected=medicine()?.id||person()?.tablets[0]?.id||''}
 function go(screen, push=true){
   if(push && document.body.dataset.screen!==screen)history.pushState({screen,current,selected},'','#'+screen);
+  const previous=document.body.dataset.screen;
   document.body.dataset.screen=screen;draw();window.scrollTo(0,0);
+  const target=document.querySelector(screen==='people'?'#people':screen==='list'?'#cabinet':'#record');
+  if(target && !matchMedia('(prefers-reduced-motion:reduce)').matches){
+    const direction=screen==='people'||(previous==='detail'&&screen==='list')?-1:1;
+    target.getAnimations().forEach(animation=>animation.cancel());
+    target.animate([{opacity:.15,transform:'translateX('+direction*55+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:360,easing:'cubic-bezier(.2,.8,.2,1)'});
+  }
 }
 window.onpopstate=e=>{if(e.state){current=e.state.current;selected=e.state.selected}go(e.state?.screen||'people',false)};
 function action(id,label,cls=''){return '<button type="button" data-action="'+id+'" class="'+cls+'">'+label+'</button>'}
@@ -129,23 +136,7 @@ function contactForm(id){
     await commit(n=>{if(c)n.contacts[n.contacts.findIndex(x=>x.id===id)]=row;else n.contacts.push(row)});addressBook();
   });
 }
-function share(){
-  const p=person();if(!p?.tablets.length)return;
-  dialog('Send medicines', '<p class="muted">Choose medicines from '+esc(p.name)+'’s cabinet.</p><div class="chk">'+p.tablets.map(m=>'<label><input type="checkbox" name="pick" value="'+m.id+'">'+esc(m.name)+'</label>').join('')+'</div><label>Send via<select name="channel"><option>WhatsApp</option><option>SMS</option><option>Email</option></select></label><label>Saved recipient<select name="recipient"></select></label>'+field('to','Receiver address or number','','text',true)+'<label><input type="checkbox" name="instructions"> Include saved directions</label><p class="section-label">Message preview</p><p class="preview" id="preview"></p><p class="meta">Review the draft and press Send in your messaging app.</p>','Open draft',d=>{
-    const msg=message();if(!msg)throw Error('Choose at least one medicine.');
-    const email=d.channel==='Email',to=email?d.to.trim():cleanPhone(d.to);
-    if(!(email?emailPattern:phonePattern).test(to))throw Error(email?'Enter a valid email address.':'Include the country code, starting with +.');
-    const body=encodeURIComponent(msg);
-    const url=email?'mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent('Medicines for '+p.name)+'&body='+body:d.channel==='SMS'?'sms:'+to+(/iPhone|iPad|iPod/.test(navigator.userAgent)?'&':'?')+'body='+body:'https://wa.me/'+to.slice(1)+'?text='+body;
-    if(d.channel==='WhatsApp')window.open(url,'_blank','noopener,noreferrer');else location.href=url;
-  });
-  const f=form.elements;
-  function message(){const ids=new Set(new FormData(form).getAll('pick'));return ids.size?'Medicines for '+p.name+'\n\n'+p.tablets.filter(m=>ids.has(m.id)).map((m,i)=>(i+1)+'. '+m.name+(f.instructions.checked&&m.how?'\n'+m.how:'')).join('\n'):''}
-  function recipients(){const key=f.channel.value==='Email'?'email':'phone';f.to.type=key==='email'?'email':'tel';f.to.placeholder=key==='email'?'name@example.com':'+91…';f.to.value='';
-    f.recipient.innerHTML='<option value="">Enter a custom recipient</option>'+contacts().filter(c=>c[key]).map(c=>'<option value="'+esc(c[key])+'">'+esc(c.name)+' · '+esc(c[key])+'</option>').join('');}
-  recipients();f.channel.onchange=recipients;f.recipient.onchange=()=>{f.to.value=f.recipient.value};f.to.oninput=()=>{f.recipient.value=''};
-  $('#fields').oninput=()=>{if($('#preview'))$('#preview').textContent=message()||'Choose a medicine to preview your message.'};$('#fields').oninput();
-}
+function share(){openShareWizard()}
 function backup(){
   const json=failedLoad?(cacheRaw||localStorage.getItem('pharmatabs_v1')):JSON.stringify(state,null,2);
   const a=document.createElement('a');const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.href=url;a.download='PharmaTabs-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
