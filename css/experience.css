@@ -15,3 +15,20 @@ dialog{width:calc(100% - 22px);max-height:88dvh;padding:20px;border-radius:22px}
 :root{--bg:color-mix(in srgb,var(--palette-light,#e4f2eb) 35%,#f7f8fa)}
 :root[data-theme=dark]{--bg:color-mix(in srgb,var(--palette-dark,#203e36) 28%,#10191d)}
 @media(max-width:720px){:root{--sheet:color-mix(in srgb,var(--palette-light,#e4f2eb) 18%,#fbfcfd)}:root[data-theme=dark]{--sheet:color-mix(in srgb,var(--palette-dark,#203e36) 25%,#10171c)}}
+/* Each stage has its own color identity within the chosen theme. */
+body[data-screen=people]{--scene-bg:var(--people-bg);--scene-ink:var(--people-ink);--scene-hero:var(--people-hero)}
+body[data-screen=list]{--scene-bg:var(--list-bg);--scene-ink:var(--list-ink);--scene-hero:var(--list-hero)}
+body[data-screen=detail]{--scene-bg:var(--detail-bg);--scene-ink:var(--detail-ink);--scene-hero:var(--detail-hero)}
+body{--bg:var(--scene-bg);--sheet:var(--scene-bg);--soft:color-mix(in srgb,var(--scene-hero) 65%,white);--hero:var(--scene-hero);--heroink:var(--scene-ink);--accent:var(--scene-ink);background:var(--scene-bg);min-height:100dvh}
+:root[data-theme=dark] body{--scene-bg-dark:color-mix(in srgb,var(--scene-ink) 38%,#0c1219);--bg:var(--scene-bg-dark);--sheet:var(--scene-bg-dark);--soft:color-mix(in srgb,var(--scene-ink) 48%,#18202a);--hero:color-mix(in srgb,var(--scene-ink) 65%,#18202a);--accent:var(--scene-bg);--heroink:#f9fbff;background:var(--scene-bg-dark)}
+.list-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:.85rem}.list-tools label{margin:0;font-weight:500;font-size:.8rem}.list-tools select{font-size:.85rem;padding:6px;margin-top:3px}.medicine-pager{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:20px}.medicine-pager span{font-size:.85rem;color:var(--muted)}.detail-tools .tools{justify-content:center;margin-top:15px}.medicine-pager button{min-height:44px}
+@media(prefers-reduced-motion:no-preference){body,header,.dock{transition:background-color .36s ease,background .36s ease}}
+@media(max-width:720px){
+header,.dock{background:var(--sheet)}.directory-head{padding:20px 0 9px}.directory-head h1{color:var(--accent)}
+body[data-screen=people] .person-row{background:color-mix(in srgb,var(--panel) 78%,transparent);border-radius:15px;border:1px solid var(--line);padding:14px 12px;margin-bottom:8px}
+body[data-screen=list] .aside-head{background:var(--hero);border-left:4px solid var(--accent)}
+body[data-screen=list] #cabinet .med{background:color-mix(in srgb,var(--panel) 80%,transparent);border:1px solid var(--line);border-radius:12px;margin:7px 0;padding:12px}
+body[data-screen=detail] .hero{background:var(--hero);border-bottom:4px solid var(--accent)}
+body[data-screen=detail] .note{background:color-mix(in srgb,var(--panel) 85%,transparent);margin:10px 0;padding:16px;border-radius:13px;border:1px solid var(--line)}
+.detail-tools{padding-bottom:25px}.float-add{background:var(--scene-ink)}.float-add:hover{background:var(--scene-ink)}.list-tools{margin:3px 0}
+}
